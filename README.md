@@ -1,6 +1,17 @@
-# EV Charging Station Management System (Chargebay)
+# ⚡ ChargeBay – EV Charging Station Management System
 
-Micro project (AAT) for 26CS3IPDBM, Database Management Systems.
+![Deployment](https://img.shields.io/badge/Deployment-LIVE-brightgreen)
+
+🚀 **Live Website:** https://chargebay-cswh.onrender.com
+
+A web-based EV Charging Station Management System to manage charging stations, customers, vehicles, charging sessions and usage analytics.
+
+## 🌐 Live Demo
+
+[Click here to visit ChargeBay](https://chargebay-cswh.onrender.com)
+
+
+
 
 ## 1. Problem definition and requirements
 
