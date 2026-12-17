@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChargeBay - EV Charging Management</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f4f7fb;
+            color: #172536;
+        }
+
+        header {
+            background: #10243a;
+            color: white;
+            padding: 22px 30px;
+        }
+
+        header h1 {
+            font-size: 27px;
+        }
+
+        header p {
+            margin-top: 5px;
+            color: #c7d5e5;
+        }
+
+        nav {
+            background: white;
+            padding: 15px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            border-bottom: 1px solid #ddd;
+        }
+
+        nav button {
+            border: none;
+            background: #eef4ff;
+            color: #2463eb;
+            padding: 11px 18px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        nav button:hover {
+            background: #2463eb;
+            color: white;
+        }
+
+        main {
+            padding: 30px;
+        }
+
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        h2 {
+            margin-bottom: 20px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 20px;
+            margin-top: 25px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 10px #00000010;
+        }
+
+        .card h3 {
+            color: #68788c;
+            font-size: 15px;
+        }
+
+        .card p {
+            font-size: 28px;
+            font-weight: bold;
+            margin-top: 12px;
+        }
+
+        .panel {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-top: 25px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0 18px;
+            border: 1px solid #ccc;
+            border-radius: 7px;
+        }
+
+        label {
+            font-weight: bold;
+        }
+
+        .primary {
+            background: #2463eb;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 13px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background: #eef4ff;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        .message {
+            margin-top: 15px;
+            color: green;
+        }
+
+        @media(max-width:600px) {
+            main {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>⚡ ChargeBay</h1>
+    <p>EV Charging Station Management System</p>
+</header>
+
+<nav>
+    <button onclick="showPage('dashboard')">Dashboard</button>
+    <button onclick="showPage('sessions')">Charging Sessions</button>
+    <button onclick="showPage('customers')">Customers</button>
+    <button onclick="showPage('vehicles')">Vehicles</button>
+    <button onclick="showPage('analytics')">Analytics</button>
+    <button onclick="showPage('sql')">SQL Console</button>
+</nav>
+
+<main>
+
+    <!-- DASHBOARD -->
+    <section id="dashboard" class="page active">
+        <h2>Dashboard</h2>
+        <p>Monitor your EV charging network.</p>
+
+        <div class="cards" id="metrics">
+            <div class="card">
+                <h3>Total Chargers</h3>
+                <p id="total">-</p>
+            </div>
+
+            <div class="card">
+                <h3>Available Chargers</h3>
+                <p id="available">-</p>
+            </div>
+
+            <div class="card">
+                <h3>Chargers In Use</h3>
+                <p id="inuse">-</p>
+            </div>
+
+            <div class="card">
+                <h3>Faulty Chargers</h3>
+                <p id="faulty">-</p>
+            </div>
+
+            <div class="card">
+                <h3>Total Revenue</h3>
+                <p id="revenue">-</p>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>Charger Availability</h2>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Charger ID</th>
+                            <th>Station</th>
+                            <th>City</th>
+                            <th>Connector</th>
+                            <th>Power</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="chargerTable"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- SESSIONS -->
+    <section id="sessions" class="page">
+        <h2>Charging Sessions</h2>
+
+        <div class="panel">
+            <h3>Start Charging Session</h3>
+
+            <label>Vehicle</label>
+            <select id="vehicleSelect"></select>
+
+            <label>Available Charger</label>
+            <select id="chargerSelect"></select>
+
+            <button class="primary" onclick="startSession()">
+                Start Charging
+            </button>
+
+            <p class="message" id="sessionMessage"></p>
+        </div>
+
+        <div class="panel">
+            <h3>Complete Charging Session</h3>
+
+            <label>Session</label>
+            <select id="runningSession"></select>
+
+            <label>Energy Delivered (kWh)</label>
+            <input type="number" id="energy" min="0" step="0.1">
+
+            <label>Payment Method</label>
+            <select id="paymentMethod">
+                <option>UPI</option>
+                <option>Card</option>
+                <option>Wallet</option>
+                <option>Cash</option>
+            </select>
+
+            <button class="primary" onclick="stopSession()">
+                Complete Session
+            </button>
+
+            <p class="message" id="stopMessage"></p>
+        </div>
+
+        <div class="panel">
+            <h3>Session History</h3>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Customer</th>
+                            <th>Vehicle</th>
+                            <th>Station</th>
+                            <th>Energy</th>
+                            <th>Cost</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sessionTable"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- CUSTOMERS -->
+    <section id="customers" class="page">
+        <h2>Customer Management</h2>
+
+        <div class="panel">
+            <h3>Add New Customer</h3>
+
+            <form id="customerForm">
+                <label>Name</label>
+                <input name="name" required>
+
+                <label>Email</label>
+                <input name="email" type="email" required>
+
+                <label>Phone</label>
+                <input name="phone" required>
+
+                <button class="primary">Add Customer</button>
+            </form>
+
+            <p class="message" id="customerMessage"></p>
+        </div>
+
+        <div class="panel">
+            <h3>Customer Details</h3>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Vehicles</th>
+                        </tr>
+                    </thead>
+                    <tbody id="customerTable"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- VEHICLES -->
+    <section id="vehicles" class="page">
+        <h2>Vehicle Management</h2>
+
+        <div class="panel">
+            <h3>Register Vehicle</h3>
+
+            <form id="vehicleForm">
+                <label>Owner</label>
+                <select name="customer_id" id="ownerSelect"></select>
+
+                <label>Registration Number</label>
+                <input name="reg_no" required>
+
+                <label>Make and Model</label>
+                <input name="make_model" required>
+
+                <label>Vehicle Type</label>
+                <select name="vehicle_type">
+                    <option>2W</option>
+                    <option>3W</option>
+                    <option>4W</option>
+                    <option>Bus</option>
+                </select>
+
+                <label>Battery Capacity (kWh)</label>
+                <input name="battery_kwh" type="number" step="0.1" required>
+
+                <button class="primary">Register Vehicle</button>
+            </form>
+
+            <p class="message" id="vehicleMessage"></p>
+        </div>
+
+        <div class="panel">
+            <h3>Registered Vehicles</h3>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Registration</th>
+                            <th>Model</th>
+                            <th>Type</th>
+                            <th>Battery</th>
+                            <th>Owner</th>
+                        </tr>
+                    </thead>
+                    <tbody id="vehicleTable"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- ANALYTICS -->
+    <section id="analytics" class="page">
+        <h2>Analytics and Insights</h2>
+
+        <div class="panel">
+            <h3>Available SQL Analytics</h3>
+            <div id="analyticsList"></div>
+        </div>
+
+        <div class="panel" id="analyticsResult"></div>
+    </section>
+
+    <!-- SQL -->
+    <section id="sql" class="page">
+        <h2>SQL Console</h2>
+
+        <div class="panel">
+            <label>Enter SQL Query</label>
+
+            <input id="sqlQuery"
+                   value="SELECT * FROM station;"
+                   style="padding:15px">
+
+            <button class="primary" onclick="runSQL()">
+                Execute Query
+            </button>
+
+            <div class="table-container" id="sqlResult"></div>
+        </div>
+    </section>
+
+</main>
+
+<script>
+    const $ = id => document.getElementById(id);
+
+    async function api(url, options = {}) {
+        const response = await fetch(url, {
+            headers: {'Content-Type': 'application/json'},
+            ...options
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || 'Request failed');
+        }
+
+        return data;
+    }
+
+    function showPage(page) {
+        document.querySelectorAll('.page').forEach(section => {
+            section.classList.remove('active');
+        });
+
+        $(page).classList.add('active');
+
+        if (page === 'dashboard') loadDashboard();
+        if (page === 'sessions') loadSessions();
+        if (page === 'customers') loadCustomers();
+        if (page === 'vehicles') loadVehicles();
+        if (page === 'analytics') loadAnalytics();
+    }
+
+    async function loadDashboard() {
+        try {
+            const summary = await api('/api/summary');
+            const bays = await api('/api/bays');
+
+            $('total').textContent = summary.total;
+            $('available').textContent = summary.available;
+            $('inuse').textContent = summary.in_use;
+            $('faulty').textContent = summary.faulty;
+            $('revenue').textContent = '₹' + summary.revenue;
+
+            $('chargerTable').innerHTML = bays.map(b => `
+                <tr>
+                    <td>${b.charger_id}</td>
+                    <td>${b.station}</td>
+                    <td>${b.city}</td>
+                    <td>${b.connector}</td>
+                    <td>${b.power_kw} kW</td>
+                    <td>${b.status}</td>
+                </tr>
+            `).join('');
+
+            $('chargerSelect').innerHTML = bays
+                .filter(b => b.status === 'Available')
+                .map(b => `<option value="${b.charger_id}">
+                    ${b.station} - Charger ${b.charger_id}
+                </option>`).join('');
+
+        } catch(error) {
+            console.error(error);
+            alert(error.message);
+        }
+    }
+
+    async function loadCustomers() {
+        try {
+            const data = await api('/api/customers');
+
+            $('customerTable').innerHTML = data.map(c => `
+                <tr>
+                    <td>${c.customer_id}</td>
+                    <td>${c.name}</td>
+                    <td>${c.email}</td>
+                    <td>${c.phone}</td>
+                    <td>${c.vehicles}</td>
+                </tr>
+            `).join('');
+
+            $('ownerSelect').innerHTML = data.map(c =>
+                `<option value="${c.customer_id}">${c.name}</option>`
+            ).join('');
+
+        } catch(error) {
+            console.error(error);
+        }
+    }
+
+    async function loadVehicles() {
+        try {
+            const data = await api('/api/vehicles');
+
+            $('vehicleTable').innerHTML = data.map(v => `
+                <tr>
+                    <td>${v.vehicle_id}</td>
+                    <td>${v.reg_no}</td>
+                    <td>${v.make_model}</td>
+                    <td>${v.vehicle_type}</td>
+                    <td>${v.battery_kwh} kWh</td>
+                    <td>${v.owner}</td>
+                </tr>
+            `).join('');
+
+        } catch(error) {
+            console.error(error);
+        }
+    }
+
+    async function loadSessions() {
+        try {
+            const [sessions, vehicles, chargers] = await Promise.all([
+                api('/api/sessions?limit=200'),
+                api('/api/vehicles'),
+                api('/api/bays')
+            ]);
+
+            $('vehicleSelect').innerHTML = vehicles.map(v =>
+                `<option value="${v.vehicle_id}">${v.reg_no}</option>`
+            ).join('');
+
+            $('chargerSelect').innerHTML = chargers
+                .filter(c => c.status === 'Available')
+                .map(c => `<option value="${c.charger_id}">
+                    ${c.station} - ${c.charger_id}
+                </option>`).join('');
+
+            const running = sessions.filter(s => !s.end_time);
+
+            $('runningSession').innerHTML = running.map(s =>
+                `<option value="${s.session_id}">
+                    Session ${s.session_id} - ${s.customer}
+                </option>`
+            ).join('');
+
+            $('sessionTable').innerHTML = sessions.map(s => `
+                <tr>
+                    <td>${s.session_id}</td>
+                    <td>${s.customer}</td>
+                    <td>${s.reg_no}</td>
+                    <td>${s.station}</td>
+                    <td>${s.energy_kwh ?? '-'}</td>
+                    <td>${s.cost ?? '-'}</td>
+                </tr>
+            `).join('');
+
+        } catch(error) {
+            console.error(error);
+        }
+    }
+
+    async function startSession() {
+        try {
+            await api('/api/sessions', {
+                method: 'POST',
+                body: JSON.stringify({
+                    vehicle_id: Number($('vehicleSelect').value),
+                    charger_id: Number($('chargerSelect').value)
+                })
+            });
+
+            $('sessionMessage').textContent = 'Session started successfully!';
+
+            loadSessions();
+            loadDashboard();
+
+        } catch(error) {
+            $('sessionMessage').textContent = error.message;
+        }
+    }
+
+    async function stopSession() {
+        try {
+            const result = await api(
+                `/api/sessions/${$('runningSession').value}/stop`,
+                {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        energy_kwh: Number($('energy').value),
+                        method: $('paymentMethod').value
+                    })
+                }
+            );
+
+            $('stopMessage').textContent =
+                'Session completed! Amount: ₹' + result.amount;
+
+            loadSessions();
+            loadDashboard();
+
+        } catch(error) {
+            $('stopMessage').textContent = error.message;
+        }
+    }
+
+    $('customerForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        const data = Object.fromEntries(new FormData(this));
+
+        try {
+            await api('/api/customers', {
+                method: 'POST',
+                body: JSON.stringify(data)
+            });
+
+            $('customerMessage').textContent =
+                'Customer added successfully!';
+
+            this.reset();
+            loadCustomers();
+
+        } catch(error) {
+            $('customerMessage').textContent = error.message;
+        }
+    });
+
+    $('vehicleForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        const data = Object.fromEntries(new FormData(this));
+
+        data.customer_id = Number(data.customer_id);
+        data.battery_kwh = Number(data.battery_kwh);
+
+        try {
+            await api('/api/vehicles', {
+                method: 'POST',
+                body: JSON.stringify(data)
+            });
+
+            $('vehicleMessage').textContent =
+                'Vehicle registered successfully!';
+
+            this.reset();
+            loadVehicles();
+
+        } catch(error) {
+            $('vehicleMessage').textContent = error.message;
+        }
+    });
+
+    async function loadAnalytics() {
+        try {
+            const data = await api('/api/insights');
+
+            $('analyticsList').innerHTML = data.map(item => `
+                <p style="margin:15px 0">
+                    <b>${item.title}</b>
+                    <button class="primary"
+                        onclick="showInsight('${item.id}')">
+                        View
+                    </button>
+                </p>
+            `).join('');
+
+        } catch(error) {
+            $('analyticsList').textContent = error.message;
+        }
+    }
+
+    async function showInsight(id) {
+        try {
+            const data = await api('/api/insights/' + id);
+
+            $('analyticsResult').innerHTML =
+                '<h3>' + data.title + '</h3>' +
+                '<pre>' + JSON.stringify(data.rows, null, 2) + '</pre>';
+
+        } catch(error) {
+            $('analyticsResult').textContent = error.message;
+        }
+    }
+
+    async function runSQL() {
+        try {
+            const result = await api('/api/sql', {
+                method: 'POST',
+                body: JSON.stringify({
+                    sql: $('sqlQuery').value
+                })
+            });
+
+            $('sqlResult').innerHTML = `
+                <p>${result.rows.length} rows returned</p>
+                <pre>${JSON.stringify(result.rows, null, 2)}</pre>
+            `;
+
+        } catch(error) {
+            $('sqlResult').textContent = error.message;
+        }
+    }
+
+    loadDashboard();
+</script>
+
+</body>
+</html>
